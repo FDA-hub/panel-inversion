@@ -10,30 +10,35 @@ hoy = datetime.date.today()
 d = json.load(open("data.json", encoding="utf-8"))
 
 PROMPT = """Hoy es {hoy}. Eres analista de renta variable. Usa la búsqueda web.
-Sector: {sector}. Empresas: {empresas}.
+Sectores y empresas:
+{bloques}
 Eventos ya conocidos: {eventos}
 
 Para cada empresa busca noticias de los últimos 7 días (resultados, FDA/regulación, contratos, opiniones de analistas, declaraciones de la dirección).
 Por cada noticia relevante explica: qué ha pasado, por qué importa y QUÉ ESPERAR (escenario probable, riesgos y qué dicen analistas o directivos).
+Máximo 2 noticias por empresa y textos breves (máximo 2 frases por campo).
 Reglas: no inventes datos ni cifras; si no encuentras opinión de analistas, di "sin opinión localizada". Cada noticia lleva su fuente (URL).
-Responde SOLO con JSON válido, sin texto fuera, con esta forma:
-{{"resumen":"2 frases sobre el sector",
- "empresas":[{{"t":"TICKER","estado":"calma|atento|relevante","noticias":[{{"titular":"","fecha":"","importa":"","esperar":"","fuente":"https://..."}}]}}]}}"""
+Responde SOLO con JSON válido, sin texto fuera, con esta forma (un elemento por sector, usando su id):
+{{"sectores":[{{"id":"ID","resumen":"2 frases sobre el sector",
+ "empresas":[{{"t":"TICKER","estado":"calma|atento|relevante","noticias":[{{"titular":"","fecha":"","importa":"","esperar":"","fuente":"https://..."}}]}}]}}]}}"""
 
 class ErrorIA(Exception):
     pass
 
 def gemini(prompt):
-    for modelo in dict.fromkeys(MODELOS):          # prueba cada modelo hasta que uno exista
-        for intento in range(3):
+    ultimo = "sin respuesta"
+    for modelo in dict.fromkeys(MODELOS):          # si un modelo falla por 404 o 429, prueba el siguiente
+        for intento in range(2):
             r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent",
                 headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"].strip()}, timeout=180,
                 json={"contents": [{"parts": [{"text": prompt}]}], "tools": [{"google_search": {}}]})
-            if r.status_code == 429 and intento < 2:
-                time.sleep(45); continue
+            if r.status_code == 429 and intento == 0:
+                time.sleep(30); continue
             break
-        if r.status_code == 404:
-            print(f"Modelo {modelo}: 404, pruebo el siguiente"); continue
+        if r.status_code in (404, 429):
+            print(f"Modelo {modelo}: HTTP {r.status_code}: {r.text[:300]}")
+            ultimo = f"HTTP {r.status_code} ({modelo})"
+            continue
         if not r.ok:
             raise ErrorIA(f"HTTP {r.status_code} con {modelo}: {r.text[:300]}")
         try:
@@ -42,12 +47,12 @@ def gemini(prompt):
             raise ErrorIA(f"respuesta vacia con {modelo}: {r.text[:300]}")
         print("Modelo usado:", modelo)
         return "".join(p.get("text", "") for p in partes)
-    raise ErrorIA("HTTP 404: ningun modelo disponible (" + ", ".join(MODELOS) + ")")
+    raise ErrorIA(ultimo)
 
 def llamar(prompt):
     if os.environ.get("MOCK"):
-        return json.dumps({"resumen": "Prueba.", "empresas": [{"t": "NPCE", "estado": "atento", "noticias": [
-            {"titular": "Titular de prueba", "fecha": "hoy", "importa": "Porque si.", "esperar": "Escenario de prueba.", "fuente": "https://example.com"}]}]})
+        return json.dumps({"sectores": [{"id": "neuro", "resumen": "Prueba.", "empresas": [{"t": "NPCE", "estado": "atento", "noticias": [
+            {"titular": "Titular de prueba", "fecha": "hoy", "importa": "Porque si.", "esperar": "Escenario de prueba.", "fuente": "https://example.com"}]}]}]})
     if LLM == "claude":
         for intento in range(2):
             r = requests.post("https://api.anthropic.com/v1/messages", timeout=180,
@@ -70,21 +75,27 @@ def precio(c):
     except Exception:
         return None, None
 
-# 1) Análisis por sector
+# 1) Análisis: UNA sola consulta para todos los sectores (ahorra cuota)
 res, precios, errores = {}, {}, []
 for sec in d["sectors"]:
-    if not sec["cos"]: continue
     for c in sec["cos"]: precios[c["t"]] = precio(c)
-    ev = "; ".join(f"{e['d']}: {e['t']}" for e in d["events"][:10])
-    p = PROMPT.format(hoy=hoy, sector=sec["name"], empresas=", ".join(f"{c['n']} ({c['t']})" for c in sec["cos"]), eventos=ev)
-    try:
-        res[sec["id"]] = extraer_json(llamar(p))
-    except Exception as e:
-        motivo = str(e).split(":")[0][:40] if isinstance(e, ErrorIA) else type(e).__name__
-        print("ERROR IA:", sec["name"], "->", e)
-        errores.append(f"{sec['name']}: {motivo}")
-        res[sec["id"]] = {"resumen": f"No se pudo actualizar hoy ({motivo}).", "empresas": []}
-    time.sleep(15)   # respeta los límites del plan gratuito
+activos = [x for x in d["sectors"] if x["cos"]]
+bloques = "\n".join(f"- id={x['id']} | {x['name']}: " + ", ".join(f"{c['n']} ({c['t']})" for c in x["cos"]) for x in activos)
+ev = "; ".join(f"{e['d']}: {e['t']}" for e in d["events"][:10])
+try:
+    datos = extraer_json(llamar(PROMPT.format(hoy=hoy, bloques=bloques, eventos=ev)))
+    for x in datos.get("sectores", []):
+        res[x.get("id")] = x
+    for x in activos:
+        if x["id"] not in res:
+            errores.append(f"{x['name']}: sin datos")
+            res[x["id"]] = {"resumen": "No se obtuvo análisis hoy.", "empresas": []}
+except Exception as e:
+    motivo = str(e).split(":")[0][:60] if isinstance(e, ErrorIA) else type(e).__name__
+    print("ERROR IA:", e)
+    errores.append(motivo)
+    for x in activos:
+        res[x["id"]] = {"resumen": f"No se pudo actualizar hoy ({motivo}).", "empresas": []}
 
 # 2) Página para el móvil (sin importes ni qué valores posees)
 E = html.escape
