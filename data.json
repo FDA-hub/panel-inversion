@@ -1,0 +1,127 @@
+{
+ "sectors": [
+  {
+   "id": "neuro",
+   "name": "Neuromodulación",
+   "notes": "NPCE: el tercer trimestre rompió la racha. Ingresos de 23,1 M$ (-1,1 % interanual), RNS +1,4 % y guía de 2026 recortada. Lo bueno: margen bruto del 84,8 % y EBITDA ajustado positivo. La FDA dijo en julio que la ampliación a epilepsia generalizada idiopática (IGE) “no es aprobable en su forma actual”; tras la reunión de octubre, la enmienda se presentará hacia fin de año y la aprobación ya se da por buena a mediados de 2027, un año tarde.\n\nLIVN: tercer trimestre con ingresos de 393,1 M$ (+9,9 %), EPS ajustado de 1,23 $ frente a 1,06 $ esperado y tercera subida seguida de guía. Pesa la provisión de 34 M$ por el litigio de los Heater-Cooler 3T y que el flujo de caja no sube con el resto.\n\nComparación rápida: NPCE es apuesta pequeña y binaria (FDA); LIVN es más grande, diversificada (cardiopulmonar + epilepsia) y ya cotiza con buenas noticias.\n\nFuentes: notas de prensa de NeuroPace (12-nov) y LivaNova (4-nov), Earnings Whispers, Nasdaq/Zacks.",
+   "cos": [
+    {
+     "t": "NPCE",
+     "n": "NeuroPace",
+     "w": "Sistema RNS: neuroestimulación que responde a las crisis epilépticas.",
+     "k": "Q3: 23,1 M$, RNS +1,4 %. 2027: crecimiento RNS ~15 % sin contar IGE. Remote Care enviado a la FDA (posible aprobación T2 2027). Estudio AURORA (adolescentes) en marcha.",
+     "r": "Empresa pequeña, dependiente de decisiones de la FDA. La guía de 2026 se recortó y el crecimiento se frenó por problemas en grandes cuentas y reestructuración comercial."
+    },
+    {
+     "t": "LIVN",
+     "n": "LivaNova",
+     "w": "Terapia VNS (nervio vago) para epilepsia y equipos cardiopulmonares (oxigenadores, Essenz).",
+     "k": "Guía 2026: crecimiento 9-10 %, EPS ajustado 4,40-4,50 $, FCF 140-160 M$. CORE-VNS a 36 meses: 76 % de reducción mediana de crisis. Caja de 563,5 M$. Sleep apnea: aura6000 aprobado por la FDA (PMA, mayo 2026); cobertura de reembolso prevista desde 1-ene-2028.",
+     "r": "Litigio 3T Heater-Cooler (provisión de 34 M$ en el trimestre), inversión alta en capacidad y una subida de guía que el mercado ya espera."
+    },
+    {
+     "t": "PRAX",
+     "n": "Praxis Precision Medicines",
+     "w": "Fármaco para epilepsia (relutrigine): su resultado afecta al sentimiento del sector.",
+     "k": "Decisión de la FDA (PDUFA) aplazada al 27-dic-2026.",
+     "r": "Biotecnológica sin fármaco aprobado: el resultado puede ser un salto o una caída fuerte."
+    }
+   ]
+  },
+  {
+   "id": "ia",
+   "name": "Infraestructura IA",
+   "notes": "Prysmian no es biotecnología: es el tema “centros de datos y electrificación”. Sirve para diversificar tu cartera frente a las decisiones de la FDA.\n\nTercer trimestre récord: ingresos de 6.417 M€ (+13,1 % orgánico), EBITDA ajustado de 851 M€ (+32,1 %). Guía 2026 de EBITDA ajustado de 3.075-3.125 M€, con Atkore consolidándose los dos últimos meses del año. Adelanta dos años los objetivos de 2028 y celebrará un Capital Markets Day en el primer semestre de 2027. El CEO dice no ver señales de frenazo en centros de datos.\n\nRiesgo principal: con resultados tan buenos, el precio ya descuenta mucho; si la inversión en IA se enfría, la caída puede ser rápida.\n\nFuentes: nota de prensa de Prysmian (29-oct), Il Sole 24 Ore, Milano Finanza.",
+   "cos": [
+    {
+     "t": "PRY",
+     "n": "Prysmian",
+     "y": "PRY.MI",
+     "tv": "MIL-PRY",
+     "w": "Cables de energía y fibra para redes eléctricas y centros de datos.",
+     "k": "Q3: 851 M€ de EBITDA ajustado. Compra de Atkore y acuerdo con Molex para centros de datos.",
+     "r": "Dependencia del ciclo de inversión en IA y valoración exigente tras la racha de subidas de guía."
+    }
+   ]
+  },
+  {
+   "id": "bio",
+   "name": "Biotecnología: FDA",
+   "notes": "Fechas PDUFA de las próximas semanas. Una PDUFA es la fecha objetivo de la FDA, no una promesa: puede adelantarse, retrasarse o acabar en rechazo.\n\nDato útil: desde 2021, los laboratorios sin ningún fármaco aprobado recibieron rechazo en el 44 % de sus primeras decisiones, frente al 24 % de los veteranos (BiopharmaWatch).\n\nLas empresas de abajo son lista de seguimiento, no recomendaciones. Antes de nada, comprueba si cotizan en XTB.\n\nFuentes: BiopharmaWatch (datos del 10-nov), Merlintrader, Nasdaq.",
+   "cos": [
+    {
+     "t": "MLYS",
+     "n": "Mineralys Therapeutics",
+     "w": "Lorundrostat para hipertensión. Sin fármaco aprobado aún.",
+     "k": "PDUFA el 22-dic-2026.",
+     "r": "Evento binario típico de una biotecnológica de un solo producto."
+    },
+    {
+     "t": "GILD",
+     "n": "Gilead Sciences",
+     "w": "Anito-cel, terapia CAR-T para mieloma múltiple (de Arcellx, adquirida por Gilead).",
+     "k": "PDUFA el 23-dic-2026.",
+     "r": "Grande y diversificada: una decisión mueve menos su precio que en una pequeña."
+    },
+    {
+     "t": "VNDA",
+     "n": "Vanda Pharmaceuticals",
+     "w": "Quimilza en psoriasis pustulosa generalizada.",
+     "k": "PDUFA el 12-dic-2026 (sábado: la FDA puede actuar antes).",
+     "r": "Menor tamaño y más volátil."
+    },
+    {
+     "t": "COGT",
+     "n": "Cogent Biosciences",
+     "w": "Bezuclastinib en mastocitosis sistémica no avanzada.",
+     "k": "PDUFA el 30-dic-2026.",
+     "r": "Sin fármaco aprobado: decisión binaria."
+    }
+   ]
+  }
+ ],
+ "events": [
+  {
+   "d": "2026-12-12",
+   "t": "VNDA: decisión FDA de Quimilza (PDUFA, sábado)"
+  },
+  {
+   "d": "2026-12-17",
+   "t": "Corcept (CORT): fecha PDUFA según BiopharmaWatch; fármaco sin verificar"
+  },
+  {
+   "d": "2026-12-22",
+   "t": "MLYS: decisión FDA de lorundrostat en hipertensión"
+  },
+  {
+   "d": "2026-12-23",
+   "t": "GILD: decisión FDA de anito-cel (mieloma múltiple)"
+  },
+  {
+   "d": "2026-12-27",
+   "t": "PRAX: decisión FDA de relutrigine en epilepsia (domingo)"
+  },
+  {
+   "d": "2026-12-30",
+   "t": "COGT: decisión FDA de bezuclastinib"
+  },
+  {
+   "d": "2026-12-31",
+   "t": "(aprox.) NPCE: enmienda del IGE a la FDA, prevista hacia fin de año"
+  },
+  {
+   "d": "2027-02-25",
+   "t": "(aprox.) LIVN: resultados del 4T y guía 2027 (en 2026 fueron el 25-feb); confirmar fecha"
+  },
+  {
+   "d": "2027-06-30",
+   "t": "(aprox.) NPCE: posible aprobación de Remote Care (T2 2027) y de IGE a mediados de 2027"
+  }
+ ],
+ "pendientes": [
+  "Fechas de resultados del 4T de NeuroPace y Prysmian",
+  "Congreso AES 2026 (en 2025 fue 5-9 dic)",
+  "Conferencia J.P. Morgan Healthcare (enero 2027)",
+  "Verificar en XTB qué valores cotizan"
+ ]
+}
