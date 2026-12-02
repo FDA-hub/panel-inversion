@@ -4,7 +4,7 @@ import json, os, re, time, html, datetime, pathlib
 import requests
 
 LLM = os.environ.get("LLM", "gemini")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")   # revisa el nombre vigente en ai.google.dev
+MODELOS = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-3.5-flash", "gemini-3.6-flash", "gemini-2.5-flash"] if m]
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5-5")
 hoy = datetime.date.today()
 d = json.load(open("data.json", encoding="utf-8"))
@@ -20,25 +20,44 @@ Responde SOLO con JSON válido, sin texto fuera, con esta forma:
 {{"resumen":"2 frases sobre el sector",
  "empresas":[{{"t":"TICKER","estado":"calma|atento|relevante","noticias":[{{"titular":"","fecha":"","importa":"","esperar":"","fuente":"https://..."}}]}}]}}"""
 
+class ErrorIA(Exception):
+    pass
+
+def gemini(prompt):
+    for modelo in dict.fromkeys(MODELOS):          # prueba cada modelo hasta que uno exista
+        for intento in range(3):
+            r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent",
+                params={"key": os.environ["GEMINI_API_KEY"]}, timeout=180,
+                json={"contents": [{"parts": [{"text": prompt}]}], "tools": [{"google_search": {}}]})
+            if r.status_code == 429 and intento < 2:
+                time.sleep(45); continue
+            break
+        if r.status_code == 404:
+            print(f"Modelo {modelo}: 404, pruebo el siguiente"); continue
+        if not r.ok:
+            raise ErrorIA(f"HTTP {r.status_code} con {modelo}: {r.text[:300]}")
+        try:
+            partes = r.json()["candidates"][0]["content"]["parts"]
+        except (KeyError, IndexError):
+            raise ErrorIA(f"respuesta vacia con {modelo}: {r.text[:300]}")
+        print("Modelo usado:", modelo)
+        return "".join(p.get("text", "") for p in partes)
+    raise ErrorIA("HTTP 404: ningun modelo disponible (" + ", ".join(MODELOS) + ")")
+
 def llamar(prompt):
     if os.environ.get("MOCK"):
         return json.dumps({"resumen": "Prueba.", "empresas": [{"t": "NPCE", "estado": "atento", "noticias": [
-            {"titular": "Titular de prueba", "fecha": "hoy", "importa": "Porque sí.", "esperar": "Escenario de prueba.", "fuente": "https://example.com"}]}]})
-    for intento in range(2):
-        if LLM == "claude":
+            {"titular": "Titular de prueba", "fecha": "hoy", "importa": "Porque si.", "esperar": "Escenario de prueba.", "fuente": "https://example.com"}]}]})
+    if LLM == "claude":
+        for intento in range(2):
             r = requests.post("https://api.anthropic.com/v1/messages", timeout=180,
                 headers={"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01"},
                 json={"model": CLAUDE_MODEL, "max_tokens": 4000, "messages": [{"role": "user", "content": prompt}],
                       "tools": [{"type": "web_search_20250305", "name": "web_search", "max_uses": 6}]})
             if r.status_code == 429 and intento == 0: time.sleep(40); continue
-            r.raise_for_status()
+            if not r.ok: raise ErrorIA(f"HTTP {r.status_code}: {r.text[:300]}")
             return "".join(b.get("text", "") for b in r.json()["content"] if b["type"] == "text")
-        r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent",
-            params={"key": os.environ["GEMINI_API_KEY"]}, timeout=180,
-            json={"contents": [{"parts": [{"text": prompt}]}], "tools": [{"google_search": {}}]})
-        if r.status_code == 429 and intento == 0: time.sleep(40); continue
-        r.raise_for_status()
-        return "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"])
+    return gemini(prompt)
 
 def extraer_json(t):
     return json.loads(t[t.index("{"): t.rindex("}") + 1])
@@ -52,7 +71,7 @@ def precio(c):
         return None, None
 
 # 1) Análisis por sector
-res, precios = {}, {}
+res, precios, errores = {}, {}, []
 for sec in d["sectors"]:
     if not sec["cos"]: continue
     for c in sec["cos"]: precios[c["t"]] = precio(c)
@@ -61,7 +80,10 @@ for sec in d["sectors"]:
     try:
         res[sec["id"]] = extraer_json(llamar(p))
     except Exception as e:
-        res[sec["id"]] = {"resumen": f"No se pudo actualizar hoy ({type(e).__name__}).", "empresas": []}
+        motivo = str(e).split(":")[0][:40] if isinstance(e, ErrorIA) else type(e).__name__
+        print("ERROR IA:", sec["name"], "->", e)
+        errores.append(f"{sec['name']}: {motivo}")
+        res[sec["id"]] = {"resumen": f"No se pudo actualizar hoy ({motivo}).", "empresas": []}
     time.sleep(15)   # respeta los límites del plan gratuito
 
 # 2) Página para el móvil (sin importes ni qué valores posees)
@@ -97,6 +119,7 @@ json.dump(res, open("site/analisis.json", "w", encoding="utf-8"), ensure_ascii=F
 # 3) Aviso Telegram (incluye tus valores marcados; la página pública no)
 mis = set(os.environ.get("MIS_VALORES", "").replace(" ", "").split(","))
 msg = [f"📊 {hoy:%d/%m/%Y}"]
+if errores: msg.append("⚠️ Fallos: " + "; ".join(errores))
 for sec in d["sectors"]:
     for e in res.get(sec["id"], {}).get("empresas", []):
         if e.get("t") in mis and e.get("noticias"):
@@ -108,4 +131,7 @@ if os.environ.get("PAGE_URL"): msg.append("\n" + os.environ["PAGE_URL"])
 texto = "\n".join(msg)[:4000]; print(texto)
 tk, ch = os.environ.get("TELEGRAM_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
 if tk and ch:
-    requests.post(f"https://api.telegram.org/bot{tk}/sendMessage", data={"chat_id": ch, "text": texto, "disable_web_page_preview": True}, timeout=30).raise_for_status()
+    try:
+        requests.post(f"https://api.telegram.org/bot{tk}/sendMessage", data={"chat_id": ch, "text": texto, "disable_web_page_preview": True}, timeout=30).raise_for_status()
+    except Exception as e:
+        print("Telegram fallo:", type(e).__name__)   # no bloquea la publicacion de la pagina
