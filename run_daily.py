@@ -4,7 +4,7 @@ import json, os, re, time, html, datetime, pathlib
 import requests
 
 LLM = os.environ.get("LLM", "gemini")
-MODELOS = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-3.5-flash", "gemini-3.6-flash", "gemini-2.5-flash"] if m]
+MODELOS = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-3.6-flash", "gemini-3.5-flash", "gemini-2.5-flash"] if m]
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5-5")
 hoy = datetime.date.today()
 d = json.load(open("data.json", encoding="utf-8"))
@@ -27,7 +27,7 @@ def gemini(prompt):
     for modelo in dict.fromkeys(MODELOS):          # prueba cada modelo hasta que uno exista
         for intento in range(3):
             r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent",
-                params={"key": os.environ["GEMINI_API_KEY"]}, timeout=180,
+                headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"].strip()}, timeout=180,
                 json={"contents": [{"parts": [{"text": prompt}]}], "tools": [{"google_search": {}}]})
             if r.status_code == 429 and intento < 2:
                 time.sleep(45); continue
